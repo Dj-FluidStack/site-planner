@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fluidstack Site Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<header>
+  <div class="logo"><b>Fluidstack</b> / Site Planner</div>
+  <div style="display:flex;align-items:center;gap:4px;margin-left:4px">
+    <div id="project-name-display" onclick="openProjectManager()" style="font-size:10px;font-weight:600;color:var(--txt2);cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 7px;border:1px solid var(--bdr);border-radius:3px;background:var(--bg2);transition:border-color .15s" onmouseenter="this.style.borderColor='var(--acc)'" onmouseleave="this.style.borderColor='var(--bdr)'" title="Open project manager (Ctrl+S to save)">Untitled Project</div>
+  </div>
+  <div class="vsep"></div>
+
+  <!-- ── CANVAS ─────────────────────────────────── -->
+  <div class="tbg">
+    <div class="tbg-lbl">Canvas</div>
+    <div class="tbg-row">
+      <button class="hbtn on" id="btn-sel" onclick="setMode('select')">&#9654; Select</button>
+      <button class="hbtn" id="btn-dim" onclick="toggleDimMode()" title="Measure distance between two points">&#8596; Measure</button>
+    </div>
+  </div>
+  <div class="vsep"></div>
+
+  <!-- ── SITE SETUP ─────────────────────────────── -->
+  <div class="tbg">
+    <div class="tbg-lbl">Site Setup</div>
+    <div class="tbg-row">
+      <div style="position:relative;display:inline-block">
+        <button class="hbtn" id="btn-calib" onclick="toggleCalibPopover()">&#9737; Calibrate</button>
+        <div id="calib-popover" style="display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:300;background:#fff;border:1px solid #DCDCDC;border-radius:6px;padding:12px 14px;width:280px;box-shadow:0 4px 16px rgba(0,0,0,0.12);font-family:var(--mono)">
+      <div style="font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#666;margin-bottom:8px">Scale Calibration</div>
+      <button class="btn" id="btn-autocalib" onclick="autoCalibrate()" style="width:100%;margin-bottom:6px">&#10024; Auto-Read Scale Bar</button>
+      <div class="stat-row" id="autocalib-stat" style="display:none"><div class="sdot dim" id="autocalib-dot"></div><span class="stxt" id="autocalib-txt"></span></div>
+      <div class="stat-row"><div class="sdot dim" id="calib-dot"></div><span class="stxt" id="calib-txt">Not calibrated</span></div>
+      <p style="font-size:9px;color:#888;margin:6px 0 4px">Or click two points on the image, then enter the real-world distance.</p>
+      <button class="btn" style="width:100%;margin-bottom:6px" onclick="setMode('calib');closeCalibPopover()">&#128208; Click Two Points</button>
+      <label style="display:flex;align-items:center;gap:6px;font-size:9px;color:#555;margin-bottom:8px;cursor:pointer;user-select:none">
+        <input type="checkbox" id="calib-snap-chk" onchange="S.calibSnap=this.checked;draw()" style="accent-color:#1D4ED8">
+        <span>&#x1F50D; Loupe + axis lock (Shift&#x2194;&#x2195;)</span>
+      </label>
+      <label style="font-size:9px;color:#666;display:block;margin-bottom:2px">Distance between markers (ft)</label>
+      <div style="display:flex;gap:5px;margin-bottom:6px">
+        <input type="number" id="calib-ft-edit" placeholder="e.g. 300" step="1" min="1" style="flex:1;font-size:10px;padding:4px 7px;background:var(--bg2);border:1px solid var(--bdr);border-radius:3px;outline:none;color:var(--txt)"
+          onkeydown="if(event.key==='Enter'){applyCalibFt(this.value);this.blur();}">
+        <button class="btn primary" style="padding:3px 12px" onclick="applyCalibFt(document.getElementById('calib-ft-edit').value)">Set</button>
+      </div>
+      <label style="font-size:9px;color:#666;display:block;margin-bottom:2px">Scale (px/ft) — direct entry</label>
+      <div style="display:flex;gap:5px;margin-bottom:6px">
+        <input type="number" id="manual-scale" placeholder="e.g. 0.5" step="0.0001" min="0.0001" style="flex:1;font-size:10px;padding:4px 7px;background:var(--bg2);border:1px solid var(--bdr);border-radius:3px;outline:none;color:var(--txt)"
+          onkeydown="if(event.key==='Enter'){applyManualScale(this.value);this.blur();}">
+        <button class="btn" style="padding:3px 12px" onclick="applyManualScale(document.getElementById('manual-scale').value)">Set</button>
+      </div>
+      <div id="scale-equiv" style="font-size:9px;color:#888;line-height:1.5"></div>
+    </div>
+      </div>
+      <div style="position:relative;display:inline-block">
+        <button class="hbtn" id="btn-propline" onclick="togglePropLinePopover()" style="border-color:var(--grn);color:var(--grn)">&#9655; Site Area</button>
+        <div id="propline-popover" style="display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:300;
+      background:#fff;border:1px solid #DCDCDC;border-radius:6px;padding:12px 14px;width:270px;
+      box-shadow:0 4px 16px rgba(0,0,0,0.12);font-family:var(--mono)">
+      <div style="font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#666;margin-bottom:8px">Property Line</div>
+      <p style="font-size:9px;color:#888;margin:0 0 8px">Draw the legal parcel boundary. The 120 ft security setback is measured from this line to your mechanical/electrical yards.</p>
+      <button class="btn primary" style="width:100%;margin-bottom:6px" onclick="startPropLineDrawing()">&#9998; Draw Property Line</button>
+      <div id="propline-status" style="font-size:9px;color:var(--txt2);margin-top:4px"></div>
+    </div>
+      </div>
+      
+    </div>
+  </div>
+  <div class="vsep"></div>
+
+  <!-- ── CONSTRAINTS ────────────────────────────── -->
+  <div class="tbg">
+    <div class="tbg-lbl">Add Constraint</div>
+    <div class="tbg-row">
+      <select class="tsel" id="typesel" onchange="if(this.value)startDraw()" style="min-width:155px"></select>
+    </div>
+    <div class="tbg-row" style="margin-top:3px">
+      <label class="hbtn" style="cursor:pointer" title="Import polygons and lines from a KMZ or KML file">
+        &#128205; KMZ / KML
+        <input type="file" accept=".kmz,.kml" onchange="importKMZFile(this)" style="display:none">
+      </label>
+      <button class="hbtn" onclick="openGeoRefDialog()" title="Set lat/lon geo-reference points for KMZ projection">
+        &#127759; Geo-Ref
+      </button>
+    </div>
+  </div>
+  <div class="vsep"></div>
+
+  <!-- ── AI ─────────────────────────────────────── -->
+  <div class="tbg">
+    <div class="tbg-lbl">Intelligence</div>
+    <div class="tbg-row">
+      <div style="position:relative;display:inline-block">
+        <button class="hbtn ai" id="btn-ai" onclick="toggleAIPopover()">&#10024; AI</button>
+        <div id="ai-popover" style="display:none;position:absolute;top:calc(100% + 4px);right:0;z-index:300;
+      background:#fff;border:1px solid #DCDCDC;border-radius:6px;padding:12px 14px;width:260px;
+      box-shadow:0 4px 16px rgba(0,0,0,0.12);font-family:var(--mono)">
+      <div style="font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+        color:#666;margin-bottom:10px">AI Tools</div>
+      <button class="btn primary" style="width:100%;margin-bottom:6px" onclick="aiParse();closeAIPopover()">&#10024; Parse Constraints from Image</button>
+      <button class="btn" style="width:100%" onclick="autoCalibrate();closeAIPopover()">&#10024; Auto-Read Scale Bar</button>
+      <p style="font-size:8.5px;color:#999;margin-top:8px;margin-bottom:0">API key is set in the header bar. Requires an Anthropic key (sk-ant-..).</p>
+    </div>
+      </div>
+    </div>
+  </div>
+  <div class="vsep"></div>
+
+  <!-- ── API KEY (compact) ──────────────────────── -->
+  <div style="position:relative;display:inline-block">
+    <button class="hbtn" id="btn-apikey" onclick="toggleKeyPopover()"
+      title="Anthropic API Key" style="display:flex;align-items:center;gap:5px;padding:4px 8px">
+      &#128273;
+      <div class="sdot dim" id="key-dot" style="flex-shrink:0;margin:0"></div>
+    </button>
+    <div id="key-popover" style="display:none;position:absolute;top:calc(100% + 4px);right:0;z-index:300;
+      background:var(--bg1);border:1px solid var(--bdr);border-radius:6px;padding:12px 14px;width:280px;
+      box-shadow:0 4px 16px rgba(0,0,0,0.18);font-family:var(--mono)">
+      <div style="font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--txt2);margin-bottom:8px">Anthropic API Key</div>
+      <input type="password" id="api-key" placeholder="sk-ant-.." oninput="saveKey(this.value)"
+        style="width:100%;font-size:10px;padding:5px 8px;border:1px solid var(--bdr);
+        border-radius:3px;background:var(--bg2);color:var(--txt);font-family:var(--mono);outline:none;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="sdot dim" id="key-dot-pop" style="flex-shrink:0"></div>
+        <span class="stxt" id="key-txt" style="font-size:9px">No key</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <!-- ── VIEW + EXPORT ──────────────────────────── -->
+  <div class="tbg">
+    <div class="tbg-lbl">View / Export</div>
+    <div class="tbg-row">
+      <button class="hbtn" onclick="zoomFit()">Fit</button>
+      <div class="vsep"></div>
+      <button class="hbtn exp" onclick="exportPNG()">&#8595; PNG</button>
+      <button class="hbtn" id="btn-report-open" onclick="openReportDialog()">&#8595; Report</button>
+    </div>
+  </div>
+</header>
+
+
+<div class="app">
+<aside class="panel panel-l" id="panel-l"><div class="resize-handle" id="panel-l-handle" title="Drag to resize panel"></div>
+
+  <!-- ══ SITE ════════════════════════════════════════════════════ -->
+  <div class="psec" style="border-bottom:2px solid var(--acc)">
+    <div class="psec-hdr" onclick="toggleSec(this)" style="background:var(--bg2)">Site <span class="arr">&#9660;</span></div>
+    <div class="psec-body">
+      <div class="field" style="margin-bottom:6px">
+        <label class="flabel">Project Name</label>
+        <input type="text" id="site-name" placeholder="e.g. Okmulgee TUL101"
+          style="font-size:11px;width:100%" oninput="S.siteName=this.value;updateDashboard()">
+      </div>
+      <div class="frow" style="margin-bottom:6px">
+        <div class="field" style="margin:0">
+          <label class="flabel">Latitude</label>
+          <input type="number" id="hz-lat" placeholder="e.g. 36.1" step="0.0001"
+            style="font-size:11px" oninput="onCoordsInput()">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">Longitude</label>
+          <input type="number" id="hz-lon" placeholder="e.g. -96.3" step="0.0001"
+            style="font-size:11px" oninput="onCoordsInput()">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:6px">
+        <div class="field" style="margin:0;width:90px">
+          <label class="flabel">Site Code <span style="font-weight:400;color:var(--txt2)">(airport)</span></label>
+          <input type="text" id="site-code-input" maxlength="6" placeholder="TUL"
+            style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase"
+            oninput="S.siteCode=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'');this.value=S.siteCode;renderDCList()">
+        </div>
+        <div style="font-size:8.5px;color:var(--txt2);padding-bottom:6px;line-height:1.4">
+          DCs will be named<br><b id="dc-name-preview">TUL101, TUL102…</b>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+        <div class="field" style="margin:0;flex:1">
+          <label class="flabel">State (auto-detected)</label>
+          <div style="display:flex;gap:5px;align-items:center">
+            <div id="site-state-display" style="font-size:12px;font-weight:700;
+              padding:4px 10px;background:var(--bg2);border:1px solid var(--bdr);
+              border-radius:3px;min-width:42px;text-align:center;color:var(--txt2)">—</div>
+            <select id="site-state-sel" onchange="onStateOverride(this.value)"
+              style="flex:1;font-size:10px">
+              <option value="">Override..</option>
+              <option value="AL">Alabama</option><option value="AR">Arkansas</option>
+              <option value="AZ">Arizona</option><option value="CA">California</option>
+              <option value="CO">Colorado</option><option value="FL">Florida</option>
+              <option value="GA">Georgia</option><option value="ID">Idaho</option>
+              <option value="IL">Illinois</option><option value="IN">Indiana</option>
+              <option value="KS">Kansas</option><option value="KY">Kentucky</option>
+              <option value="LA">Louisiana</option><option value="MD">Maryland</option>
+              <option value="MI">Michigan</option><option value="MN">Minnesota</option>
+              <option value="MO">Missouri</option><option value="MS">Mississippi</option>
+              <option value="MT">Montana</option><option value="NC">N. Carolina</option>
+              <option value="ND">N. Dakota</option><option value="NE">Nebraska</option>
+              <option value="NM">New Mexico</option><option value="NV">Nevada</option>
+              <option value="NY">New York</option><option value="OH">Ohio</option>
+              <option value="OK">Oklahoma</option><option value="OR">Oregon</option>
+              <option value="PA">Pennsylvania</option><option value="SC">S. Carolina</option>
+              <option value="SD">S. Dakota</option><option value="TN">Tennessee</option>
+              <option value="TX">Texas</option><option value="UT">Utah</option>
+              <option value="VA">Virginia</option><option value="WA">Washington</option>
+              <option value="WI">Wisconsin</option><option value="WV">W. Virginia</option>
+              <option value="WY">Wyoming</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--bdr);margin-top:8px;padding-top:8px">
+        <!-- FM Global -->
+        <!-- FM Global involvement — affects flood FFE, fire water, gas setback thresholds -->
+      <div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:5px;padding:9px 10px;margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <span style="font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--txt2)">FM Global Involvement</span>
+          
+        </div>
+        <select id="fm-global" onchange="setFMGlobal(this.value)" style="width:100%;margin-bottom:6px">
+          <option value="tbd">TBD — confirm at kickoff</option>
+          <option value="yes">Yes — FM Global is project insurer</option>
+          <option value="no">No — FM Global not involved</option>
+        </select>
+        <div id="fm-triggers" style="display:none;font-size:9px;line-height:1.7">
+          <div style="font-weight:700;margin-bottom:3px;color:var(--txt)">Active FM Global triggers:</div>
+          <div>&#9679; <b>DS 1-40</b> — Flood: finished floor elevation at or above 500-year event + freeboard. More stringent than IBC 100-year. Do not use FEMA regional estimates for 500-year elevation.</div>
+          <div style="margin-top:3px">&#9679; <b>DS 2-8N</b> — Fire water: design flows 30–50% above NFPA 13. Size campus loop for FM Global flows at design time; the loop cannot be upsized after installation.</div>
+          <div style="margin-top:3px">&#9679; <b>DS 5-11</b> — Gas proximity: review before fixing gas infrastructure setbacks on the constraints overlay.</div>
+          <div style="margin-top:3px">&#9679; <b>DS 7-43</b> — Construction fire protection: temporary water supply locations, hot work zones, and combustible material storage shall be shown on the phasing plan.</div>
+        </div>
+        <div id="fm-none" style="display:none;font-size:9px;color:var(--txt2)">IBC governs. 100-year BFE + applicable freeboard for flood. NFPA 13 for fire water.</div>
+      </div>
+      </div>
+      <div style="border-top:1px solid var(--bdr);margin-top:8px;padding-top:8px">
+        <!-- Wind + Setback -->
+        <div class="frow" style="margin-bottom:8px">
+        <div class="field" style="margin:0">
+          <label class="flabel">Prevailing Wind (°)</label>
+          <input type="number" id="wind-dir" placeholder="e.g. 270 = W" min="0" max="359" step="5"
+            oninput="S.windDirDeg=parseFloat(this.value)||null;updateWindUI();draw()">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">From compass</label>
+          <select id="wind-preset" onchange="applyWindPreset(this.value)">
+            <option value="">-- pick --</option>
+            <option value="0">N (0°)</option>
+            <option value="45">NE (45°)</option>
+            <option value="90">E (90°)</option>
+            <option value="135">SE (135°)</option>
+            <option value="180">S (180°)</option>
+            <option value="225">SW (225°)</option>
+            <option value="270">W (270°)</option>
+            <option value="315">NW (315°)</option>
+          </select>
+        </div>
+      </div>
+      <div class="stat-row" id="wind-stat">
+        <div class="sdot dim" id="wind-dot"></div>
+        <span class="stxt" id="wind-txt">No wind direction set</span>
+      </div>
+      </div>
+      <!-- Canvas Rotation / True North -->
+      <div style="margin-bottom:6px;padding-top:4px;border-top:1px solid var(--bdr)">
+        <div class="field" style="margin:0">
+          <label class="flabel">Grid Rotation (True North Offset)</label>
+          <div style="display:flex;align-items:center;gap:4px">
+            <input type="number" id="world-angle" value="0" min="-180" max="180" step="1"
+              style="width:58px;font-size:9px"
+              oninput="S.worldAngle=parseFloat(this.value)||0;draw()"
+              title="Rotate the canvas. 0° = true north (Y-axis up). Positive = clockwise. Use to align with road grid or aerial imagery.">
+            <span style="font-size:8.5px;color:var(--txt2)">° &nbsp;(0 = true north)</span>
+            <button class="btn" style="padding:1px 5px;font-size:9px" title="Reset to true north"
+              onclick="S.worldAngle=0;document.getElementById('world-angle').value=0;draw()">&#8635;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Schedule anchors -->
+      <div class="frow" style="margin-top:6px">
+        <div class="field">
+          <label class="flabel">NTP Date</label>
+          <input type="date" id="site-ntp" title="Notice to Proceed — defaults to today"
+            oninput="S.ntpDate=this.value;updateDashboard()">
+        </div>
+        <div class="field">
+          <label class="flabel">RFS Target ★</label>
+          <input type="date" id="site-rfs" title="Ready for Service — first data hall online"
+            oninput="S.rfsDate=this.value;updateDashboard()">
+        </div>
+      </div>
+      <!-- Zoning research moved to Regulatory panel -->
+    </div>
+  </div>
+
+  <!-- ══ REGULATORY ═════════════════════════════════════════════ -->
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Regulatory &amp; Zoning <span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+
+      <!-- Zoning Research -->
+      <div style="margin-bottom:10px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Zoning Research</div>
+        <button class="btn" onclick="fetchZoningProfile()" id="btn-zoning"
+          style="width:100%;margin-bottom:5px;background:#F5F3FF;border-color:#A78BFA;color:#5B21B6;font-weight:600;font-size:10px">
+          Research Zoning &amp; Setbacks
+        </button>
+        <div id="hz-zoning-result" style="font-size:9px;color:var(--txt2);line-height:1.6"></div>
+        <div id="reg-uninc-note" style="display:none;font-size:9px;color:#D97706;padding:5px 8px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:4px;margin-top:5px;line-height:1.5">
+          <b>Unincorporated area</b> — zoning is governed by county code, not municipal code. Setbacks and permitted uses may differ substantially from nearby incorporated jurisdictions. Confirm AHJ with county planning department.
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--bdr);margin-bottom:10px;padding-top:8px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Setbacks</div>
+        <div style="font-size:8px;color:var(--txt2);margin-bottom:8px;line-height:1.5">
+          Auto-populated from zoning research. Override as needed. Click <b>Apply to canvas</b> to render setback lines from your Property Line layer.
+        </div>
+        <div class="frow" style="margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Front setback (ft)</label>
+            <input type="number" id="sb-front" value="50" min="0" step="1" style="font-size:11px"
+              oninput="S._sbFront=parseFloat(this.value)||0">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Side setback (ft)</label>
+            <input type="number" id="sb-side" value="20" min="0" step="1" style="font-size:11px"
+              oninput="S._sbSide=parseFloat(this.value)||0">
+          </div>
+        </div>
+        <div class="frow" style="margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Rear setback (ft)</label>
+            <input type="number" id="sb-rear" value="30" min="0" step="1" style="font-size:11px"
+              oninput="S._sbRear=parseFloat(this.value)||0">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Generator equip. (ft)</label>
+            <input type="number" id="sb-gen" value="60" min="0" step="1" style="font-size:11px"
+              oninput="S._sbGen=parseFloat(this.value)||0">
+          </div>
+        </div>
+        <div class="frow" style="margin-bottom:8px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Max bldg height (ft)</label>
+            <input type="number" id="sb-height" value="65" min="0" step="1" style="font-size:11px"
+              oninput="S._sbHeight=parseFloat(this.value)||0">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Landscape buffer (ft)</label>
+            <input type="number" id="sb-landscape" value="15" min="0" step="1" style="font-size:11px"
+              oninput="S._sbLandscape=parseFloat(this.value)||0">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:8px">
+          <label class="flabel">Generator enclosure type (for noise calc)</label>
+          <select id="gen-enclosure-sel" style="font-size:10px;width:100%"
+            onchange="S._genEnclosure=this.value;updateResults()">
+            <option value="open">Open / standard steel enclosure (~85 dB(A) @ 7 m)</option>
+            <option value="attenuated">Acoustically attenuated (~75 dB(A) @ 7 m)</option>
+            <option value="super_silent">Super-silent (~65 dB(A) @ 7 m)</option>
+          </select>
+        </div>
+        <button class="btn primary" onclick="applySetbacksToCanvas()" style="width:100%;font-size:10px;margin-bottom:4px">
+          Apply setbacks to canvas
+        </button>
+        <button class="btn" onclick="removeAutoSetback()" style="width:100%;font-size:10px;background:var(--bg2);color:var(--txt2)">
+          Remove setback overlay
+        </button>
+        <div id="sb-apply-note" style="display:none;font-size:8.5px;margin-top:5px;padding:5px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:4px;color:#15803D"></div>
+      </div>
+
+      <!-- Acoustic / Noise Limits -->
+      <div style="border-top:1px solid var(--bdr);margin-bottom:10px;padding-top:8px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Acoustic &amp; Construction Noise</div>
+        <div style="font-size:8px;color:var(--txt2);margin-bottom:8px;line-height:1.5">Auto-populated from zoning research. Edit as needed.</div>
+        <div class="frow" style="margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Daytime limit (dBA)</label>
+            <input type="number" id="noise-day" value="65" min="0" step="1" style="font-size:11px"
+              oninput="S._noiseDayDBA=parseFloat(this.value)||65">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Nighttime limit (dBA)</label>
+            <input type="number" id="noise-night" value="55" min="0" step="1" style="font-size:11px"
+              oninput="S._noiseNightDBA=parseFloat(this.value)||55">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:6px">
+          <label class="flabel">Construction hours — Weekday</label>
+          <input type="text" id="noise-const-wkd" value="7AM–6PM" style="font-size:11px;width:100%"
+            oninput="S._noiseConstWkd=this.value">
+        </div>
+        <div class="frow" style="margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Saturday</label>
+            <input type="text" id="noise-const-sat" value="8AM–2PM" style="font-size:11px"
+              oninput="S._noiseConstSat=this.value">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Sunday</label>
+            <input type="text" id="noise-const-sun" value="Prohibited" style="font-size:11px"
+              oninput="S._noiseConstSun=this.value">
+          </div>
+        </div>
+        <div class="frow" style="margin-bottom:6px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Gen. testing max (hrs/mo)</label>
+            <input type="number" id="noise-gen-test" value="4" min="0" step="1" style="font-size:11px"
+              oninput="S._noiseGenTest=parseFloat(this.value)||4">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Measured at</label>
+            <select id="noise-measure-loc" style="font-size:10px"
+              onchange="S._noiseMeasureLoc=this.value">
+              <option value="property line">Property line</option>
+              <option value="nearest receptor">Nearest receptor</option>
+              <option value="50 ft from source">50 ft from source</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zoning profile summary (shown after research) -->
+      <div id="reg-zoning-summary" style="display:none;border-top:1px solid var(--bdr);padding-top:8px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Zoning Profile</div>
+        <div id="reg-zoning-detail" style="font-size:9px;line-height:1.6;color:var(--txt)"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Phases <button class="faq-btn" onclick="event.stopPropagation();showFAQ('phases')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+      <div id="phase-list"></div>
+      <button class="btn grn" onclick="addPhase()" style="margin-top:4px;margin-bottom:10px">+ Add Phase</button>
+
+      <div style="border-top:1px solid var(--bdr);padding-top:8px;margin-top:2px">
+                <div class="field" style="margin-bottom:7px">
+          <label class="flabel">Layout Direction</label>
+          <select id="place-dir">
+            <option value="v">Portrait (halls N–S)</option>
+            <option value="h">Landscape (halls E–W)</option>
+          </select>
+        </div>
+        <button id="btn-autoplace" class="btn primary" onclick="autoPlace()" style="margin-bottom:5px">Auto-Place Data Centers</button>
+        <button class="btn danger" onclick="clearPlacements()">Clear All Placements</button>
+
+        <div style="border-top:1px solid var(--bdr);margin-top:10px;padding-top:8px">
+          <button class="btn primary" id="btn-master-place" onclick="masterPlace()"
+            style="width:100%;font-size:10px;font-weight:700;padding:7px;letter-spacing:.05em">
+            &#9654;&#9654; MASTER PLACE
+          </button>
+          <div id="master-place-status" style="font-size:8.5px;color:var(--txt2);margin-top:5px;line-height:1.6"></div>
+        </div>
+              </div>
+    </div>
+  </div>
+
+  <!-- ══ DATA CENTERS ════════════════════════════════════════════ -->
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Data Centers <button class="faq-btn" onclick="event.stopPropagation();showFAQ('datacenter')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+      <div id="dc-list-panel"></div>
+      <button class="btn" style="width:100%;margin-top:8px;font-size:10px" onclick="openDCParamsDialog('mt')">&#9881; Building &amp; Equipment Parameters</button>
+    </div>
+  </div>
+
+  <!-- SUBSTATIONS (MPG Section 5) -->
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Substations <button class="faq-btn" onclick="event.stopPropagation();showFAQ('subs')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+            <div class="frow" style="margin-bottom:7px">
+        <div class="field" style="margin:0">
+          <label class="flabel">Voltage (kV)</label>
+          <select id="sub-voltage" onchange="onSubParamsChange()">
+            <option value="115">115 kV (115–138 kV class)</option>
+            <option value="138">138 kV (115–138 kV class)</option>
+            <option value="230" selected>230 kV</option>
+            <option value="345">345 kV</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">Equipment Type</label>
+          <select id="sub-topology" onchange="onSubParamsChange()">
+            <option value="AIS" selected>AIS — Air Insulated</option>
+            <option value="GIS">GIS — Gas Insulated (~60–80% smaller)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:7px">
+        <label class="flabel">HV Bus Topology</label>
+        <select id="sub-hv-topo" onchange="onSubParamsChange()">
+          <option value="BAAH">BAAH — Breaker-and-a-Half (largest, highest redundancy)</option>
+          <option value="MTM" selected>MTM — Main-Tie-Main (balanced redundancy/footprint)</option>
+          <option value="RING">Ring Bus (smallest footprint, N-1 resilient)</option>
+          <option value="DBUS">Double Bus / Single Breaker (phased expansion)</option>
+          <option value="SBUS" disabled>Single Bus — NOT PERMITTED on Fluidstack campuses</option>
+        </select>
+        <div id="hv-topo-note" style="font-size:8px;color:var(--txt2);margin-top:3px;line-height:1.4">MTM: good redundancy/footprint balance. BAAH: max redundancy, largest pad (~+20%). Ring Bus: space-constrained sites, 4-6 circuits.</div>
+      </div>
+      <button class="btn" id="btn-poi" onclick="togglePOI()" style="margin-bottom:6px">Set POI Location</button>
+      <div class="stat-row">
+        <div class="sdot dim" id="poi-dot"></div>
+        <span class="stxt" id="poi-txt">No POI set</span>
+      </div>
+      <div class="preview-box" id="sub-preview">Configure phases first</div>
+      <button class="btn ora" onclick="autoPlaceSubstations()" style="margin-bottom:5px">Auto-Place Substations</button>
+      <button class="btn danger" onclick="clearSubstations()">Clear Substations</button>
+      <div class="divider" style="margin:10px 0 8px"></div>
+                  <div class="field">
+        <label class="flabel">Corridor Width (ft, MPG min 50)</label>
+        <input type="number" id="mv-width" value="50" min="25" step="5"
+          oninput="S.mvWidthFt=parseFloat(this.value)||50;if(S.mvRoutes.length)draw();">
+      </div>
+      <button class="btn ora" onclick="computeMVRoutes()" style="margin-bottom:5px">Route MV Corridors</button>
+      <button class="btn danger" onclick="clearMVRoutes()">Clear MV Routes</button>
+      <div class="divider" style="margin:8px 0"></div>
+                  <div class="frow" style="margin-bottom:7px">
+        <div class="field" style="margin:0">
+          <label class="flabel">Soil ρ (°C·cm/W)</label>
+          <select id="mv-rho" onchange="updateMVThresholds()">
+            <option value="60">30-60 Wet clay/loam</option>
+            <option value="90" selected>90 FTB standard</option>
+            <option value="120">120 Dry sandy soil</option>
+            <option value="150">150 Arid/dry soil</option>
+            <option value="250">250 Desert/dry sand</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">MV circuits in corridor</label>
+          <select id="mv-circuits" onchange="updateMVThresholds()">
+            <option value="1">1-2 circuits</option>
+            <option value="3" selected>3-4 (sparse DC, 8 switchgears)</option>
+            <option value="5">5-6</option>
+            <option value="7">7-9 (dense DC, 16 switchgears)</option>
+            <option value="10">10+ (split bank)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin:0 0 7px 0">
+        <label class="flabel">MV Distribution Voltage</label>
+        <select id="mv-voltage" onchange="updateMVThresholds()">
+          <option value="13.8">13.8 kV (15 kV class)</option>
+          <option value="22">22 kV (25 kV class)</option>
+          <option value="34.5" selected>34.5 kV (35 kV class — MPG preferred)</option>
+        </select>
+      </div>
+      <div class="preview-box" id="mv-thresh-preview">Set scale to see thresholds.</div>
+    </div>
+  </div>
+
+
+  <!-- PROJECT DOCUMENTS + CONSTRAINT EASEMENT LIBRARY -->
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Infrastructure <button class="faq-btn" onclick="event.stopPropagation();showFAQ('infra')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+
+                  <div class="frow" style="margin-bottom:7px">
+        <div class="field" style="margin:0">
+          <label class="flabel">% of Net Site Area</label>
+          <input type="number" id="pond-pct" value="5" min="1" max="25" step="0.5"
+            oninput="updatePondPreview()">
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">Number of Ponds</label>
+          <select id="pond-n" onchange="updatePondPreview()">
+            <option value="1">1 pond</option>
+            <option value="2">2 ponds</option>
+            <option value="3">3 ponds</option>
+            <option value="4">4 ponds</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:7px">
+        <label class="flabel">Avg Pond Depth (ft) — excavation for cut/fill</label>
+        <input type="number" id="pond-depth" value="6" min="2" max="20" step="0.5"
+          oninput="updatePondPreview();updateResults()">
+        <div style="font-size:8.5px;color:var(--txt2);margin-top:2px">Wet retention: 3–4 ft permanent pool + 2–4 ft detention = <b>6 ft typical</b> (NRCS, ACOE). Dry detention: 4–6 ft. Increases with 500-yr storage requirement (FM Global DS 1-40).</div>
+      </div>
+      <div class="preview-box" id="pond-preview">Set scale and envelope first</div>
+      <button class="btn" style="margin-bottom:5px" onclick="autoPlacePonds()">Auto-Place Pond(s)</button>
+      <button class="btn danger" onclick="clearPonds()">Clear Ponds</button>
+
+      <div class="divider" style="margin:10px 0 8px"></div>
+
+                  <div style="display:flex;gap:8px">
+        <div class="field" style="flex:1">
+          <label class="flabel">Size per Zone (ac)</label>
+          <input type="number" id="laydown-ac" value="5" min="1" max="50" step="0.5"
+            oninput="this._userSet=true;updateLaydownPreview()">
+        </div>
+        <div class="field" style="width:60px">
+          <label class="flabel">Zones</label>
+          <input type="number" id="laydown-n" value="1" min="1" max="6" step="1"
+            oninput="updateLaydownPreview()">
+        </div>
+      </div>
+      <div class="preview-box" id="laydown-preview">Configure phases first</div>
+      <button class="btn" style="margin-bottom:5px" onclick="autoPlaceLaydown()">Auto-Place Laydown</button>
+      <button class="btn danger" onclick="clearLaydown()">Clear Laydown</button>
+
+      <!-- Fire Water Strategy — §6, spatial commitment, cannot switch after civil design -->
+      <div style="border-top:1px solid var(--bdr);margin-top:10px;padding-top:10px">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+                    <span style="font-size:8px;color:var(--txt2);background:var(--bg3);padding:1px 5px;border-radius:2px">Lock before civil design</span>
+        </div>
+                <div id="fw-loop" onclick="setFireWater('loop')" style="border:1px solid var(--bdr);border-radius:4px;padding:8px 10px;margin-bottom:6px;cursor:pointer;transition:border-color .15s">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px">
+            <div id="fw-loop-dot" style="width:10px;height:10px;border-radius:50%;border:2px solid var(--bdr);flex-shrink:0"></div>
+            <span style="font-size:10px;font-weight:700">Option 1 — Campus Loop</span>
+          </div>
+          <div style="font-size:9px;color:var(--txt2);line-height:1.6;padding-left:17px">
+            One pump house and storage tank. Loop routes clear MV, stormwater, and road crossings.
+            Lower full-buildout cost. Requires &gt;75% confidence in campus layout at design time.
+            <div id="fw-loop-fm" style="display:none;margin-top:4px;color:var(--ylw)">&#9888; DS 2-8N — Size loop for FM Global flows at design time. Loop cannot be upsized after installation.</div>
+          </div>
+        </div>
+        <div id="fw-perdc" onclick="setFireWater('per-dc')" style="border:1px solid var(--bdr);border-radius:4px;padding:8px 10px;cursor:pointer;transition:border-color .15s">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px">
+            <div id="fw-perdc-dot" style="width:10px;height:10px;border-radius:50%;border:2px solid var(--bdr);flex-shrink:0"></div>
+            <span style="font-size:10px;font-weight:700">Option 2 — Per Data Center</span>
+          </div>
+          <div style="font-size:9px;color:var(--txt2);line-height:1.6;padding-left:17px">
+            Pump enclosure and tank footprint reserved at each data center pad. Each system sized independently.
+            Higher full-buildout cost. Use when layout confidence is below 75% or phasing is uncertain.
+          </div>
+        </div>
+        <div id="fw-status" style="font-size:9px;color:var(--txt2);margin-top:6px;padding:5px 8px;background:var(--bg2);border-radius:3px;display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  
+  
+  <!-- ══ SITE HAZARDS ══════════════════════════════════════════════ -->
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Site Hazards <button class="faq-btn" onclick="event.stopPropagation();showFAQ('hazards')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+
+      <!-- FEMA Flood -->
+      <div style="margin-bottom:8px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">FEMA Flood</div>
+        <div class="field">
+          <label class="flabel">Active Flood Scenario</label>
+          <select id="flood-scenario" onchange="setFloodScenario(this.value)">
+            <option value="none">No flood constraint</option>
+            <option value="100yr">100-Year Flood (1% annual chance — Zone AE)</option>
+            <option value="500yr">500-Year Flood (0.2% annual chance — Zone X Shaded)</option>
+          </select>
+        </div>
+        <div id="flood-inputs" style="display:none">
+          <div class="frow">
+            <div class="field" style="margin:0">
+              <label class="flabel">100-Year BFE (ft AMSL)</label>
+              <input type="number" id="bfe-100" placeholder="From FIRM panel" step="0.1"
+                oninput="S.floodBFE_100=parseFloat(this.value)||null;onFloodChange()">
+            </div>
+            <div class="field" style="margin:0">
+              <label class="flabel">500-Year BFE (ft AMSL)</label>
+              <input type="number" id="bfe-500" placeholder="From FIRM panel" step="0.1"
+                oninput="S.floodBFE_500=parseFloat(this.value)||null;onFloodChange()">
+            </div>
+          </div>
+          <div class="field">
+            <label class="flabel">Freeboard above BFE</label>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+              <input type="number" id="flood-freeboard" value="2" min="0" max="10" step="0.5" style="width:70px"
+                oninput="S.floodFreeboard=parseFloat(this.value)??2;onFloodChange()">
+              <span style="font-size:9px;color:var(--txt2)">ft above BFE</span>
+              <select style="flex:1;font-size:9px" onchange="document.getElementById('flood-freeboard').value=this.value;S.floodFreeboard=parseFloat(this.value);onFloodChange()">
+                <option value="">-- quick select --</option>
+                <option value="2">2 ft — ASCE 24 RC-III min</option>
+                <option value="3">3 ft — ASCE 24 RC-IV / coastal</option>
+                <option value="4">4 ft — Enhanced (FM DS 1-40)</option>
+              </select>
+            </div>
+          </div>
+          <div id="fm-flood-note" style="display:none;font-size:9px;color:var(--ylw);margin-top:4px;padding:5px 8px;background:var(--bg2);border-radius:3px">&#9888; FM Global DS 1-40: 500-yr flood elevation required — IBC 100-yr not sufficient when FM Global is insurer.</div>
+          <div id="flood-summary" style="font-size:9px;background:var(--bg2);border-radius:4px;padding:7px 9px;margin-top:4px;line-height:1.6"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <input type="checkbox" id="chk-flood-overlay" onchange="onFloodChange()">
+            <label for="chk-flood-overlay" style="font-size:10px;cursor:pointer">Show flood inundation overlay on map</label>
+          </div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--bdr);margin-bottom:8px"></div>
+
+      <div class="frow" style="margin-bottom:7px">
+        <div class="field" style="margin:0">
+          <label class="flabel">Risk Category</label>
+          <select id="hz-rc" style="font-size:10px">
+            <option value="IV">IV — Essential Facility</option>
+            <option value="III">III — High Occupancy</option>
+            <option value="II" selected>II — Standard</option>
+            <option value="I">I — Low Hazard</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label class="flabel">Site Class</label>
+          <select id="hz-sc" style="font-size:10px">
+            <option value="Default" selected>Default (auto)</option>
+            <option value="A">A — Hard Rock</option>
+            <option value="B">B — Rock</option>
+            <option value="BC">BC</option>
+            <option value="C">C — Dense Soil</option>
+            <option value="CD">CD</option>
+            <option value="D">D — Stiff Soil</option>
+            <option value="DE">DE</option>
+            <option value="E">E — Soft Soil</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn primary" onclick="fetchSiteHazards()" style="width:100%;margin-bottom:6px">&#9889; Fetch USGS Seismic + Wind (ASCE 7-22)</button>
+      <div id="hz-elev-display" style="font-size:8.5px;color:#64748B;padding:2px 0 4px;min-height:14px"></div>
+      <div id="hz-seismic-result" style="font-size:9px;color:var(--txt2);margin-bottom:8px;line-height:1.6"></div>
+
+
+      <div style="border-top:1px solid var(--bdr);padding-top:8px;margin-top:2px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Manual Entry — from ASCE Hazard Tool / FM Global</div>
+        <div class="frow">
+          <div class="field" style="margin:0">
+            <label class="flabel">Basic Wind (mph)</label>
+            <input type="number" id="hz-wind" placeholder="e.g. 115" step="1" oninput="updateHzImplications()">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Ground Snow (psf)</label>
+            <input type="number" id="hz-snow" placeholder="e.g. 20" step="1" oninput="updateHzImplications()">
+          </div>
+        </div>
+        <div class="frow">
+          <div class="field" style="margin:0">
+            <label class="flabel">Tornado Speed (mph)</label>
+            <input type="number" id="hz-tornado" placeholder="e.g. 100" step="1" oninput="updateHzImplications()">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">FM Hail Zone</label>
+            <select id="hz-hail" onchange="updateHzImplications()" style="font-size:10px">
+              <option value="">Unknown</option>
+              <option value="Moderate">Moderate (≤1.75 in)</option>
+              <option value="Severe">Severe (1.75–2 in)</option>
+              <option value="VSH">Very Severe (>2 in)</option>
+            </select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="field" style="margin:0">
+            <label class="flabel">FM Freeze Zone</label>
+            <select id="hz-freeze" onchange="updateHzImplications()" style="font-size:10px">
+              <option value="">Unknown</option>
+              <option value="Low">Low Risk</option>
+              <option value="Moderate">Moderate</option>
+              <option value="High">High Risk</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Ice Thickness (in)</label>
+            <input type="number" id="hz-ice" placeholder="e.g. 0.5" step="0.25" oninput="updateHzImplications()">
+          </div>
+        </div>
+        <div id="hz-implications" style="margin-top:6px;font-size:8.5px;line-height:1.65;color:var(--txt2)"></div>
+      </div>
+
+      <div style="border-top:1px solid var(--bdr);padding-top:8px;margin-top:6px">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt2);margin-bottom:5px">Deep Links (pre-fills your coordinates)</div>
+        <button class="btn" style="width:100%;margin-bottom:4px;font-size:9px" onclick="openASCEHazardTool()">&#8599; ASCE 7-22 Hazard Tool (wind, snow, seismic, ice)</button>
+        <button class="btn" style="width:100%;margin-bottom:4px;font-size:9px" onclick="openFMNatHaz()">&#8599; FM Global NatHaz (flood, hail, earthquake, freeze)</button>
+        <button class="btn" style="width:100%;font-size:9px" onclick="openFEMAMSC()">&#8599; FEMA Map Service Center (flood zone, BFE)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Topography &amp; Grading <button class="faq-btn" onclick="event.stopPropagation();showFAQ('topo')" title="Help">?</button><span class="arr">&#9660;</span></div>
+    <div class="psec-body hide">
+            <div style="display:flex;gap:5px;margin-bottom:5px">
+        <button id="btn-topo-mode" class="btn" style="flex:1;font-size:9px" onclick="toggleTopoMode()">&#x2295; Spot Elev</button>
+        <button id="btn-contour-mode" class="btn" style="flex:1;font-size:9px" onclick="toggleContourMode()">&#8767; Contour</button>
+        <button id="btn-ai-elev" class="btn" style="flex:1;font-size:9px" onclick="aiReadElevations()">&#10024; AI Read</button>
+      </div>
+      <!-- contour elevation now set via dialog after drawing -->
+      <div id="contour-list" style="font-size:9px;margin-bottom:4px"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+        <input type="checkbox" id="chk-topo" onchange="S.showTopo=this.checked;draw()">
+        <label for="chk-topo" style="font-size:10px;cursor:pointer">Show Slope Overlay</label>
+        <span id="topo-status" style="font-size:9px;color:var(--txt2);margin-left:auto">—</span>
+      </div>
+      <div style="font-size:9px;display:grid;grid-template-columns:10px 1fr;gap:3px 7px;align-items:center;margin-bottom:9px;padding:6px 8px;background:var(--bg2);border-radius:4px">
+        <div style="width:10px;height:10px;background:rgba(168,200,168,0.85);border-radius:2px"></div><span>0–3% &mdash; flat, minimal grading</span>
+        <div style="width:10px;height:10px;background:rgba(215,195,148,0.90);border-radius:2px"></div><span>3–8% &mdash; moderate cut/fill</span>
+        <div style="width:10px;height:10px;background:rgba(200,150,120,0.90);border-radius:2px"></div><span>8–15% &mdash; significant earthwork</span>
+        <div style="width:10px;height:10px;background:rgba(185,115,110,0.95);border-radius:2px"></div><span>&gt;15% &mdash; avoid / major work</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+                <button class="btn danger" style="font-size:8px;padding:2px 7px" onclick="clearTopoPoints()">Clear</button>
+      </div>
+      <div id="elev-list"></div>
+
+
+      <div style="border-top:1px solid var(--bdr);margin-top:8px;padding-top:8px">
+        <div style="font-size:9px;font-weight:700;color:var(--txt);margin-bottom:6px">Grading Slopes (H:V)</div>
+        <div class="frow" style="gap:5px">
+          <div class="field" style="margin:0">
+            <label class="flabel">Cut (pad)</label>
+            <input type="number" id="slope-cut" value="2" min="1" max="4" step="0.5"
+              title="Cut slope H:V ratio. Standard 2:1 per IBC Appendix J."
+              oninput="draw();updateResults()" style="font-size:11px">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Fill (pad)</label>
+            <input type="number" id="slope-fill" value="3" min="1.5" max="6" step="0.5"
+              title="Fill slope H:V ratio. Standard 3:1 per IBC Appendix J. Use 2:1 with retaining walls."
+              oninput="draw();updateResults()" style="font-size:11px">
+          </div>
+          <div class="field" style="margin:0">
+            <label class="flabel">Pond inner</label>
+            <input type="number" id="slope-pond" value="3" min="2" max="6" step="0.5"
+              title="Pond inner side slope H:V. Standard 3:1 (NRCS CPS 378). Use 4:1 for vegetated embankments per FHWA/state regs."
+              oninput="updateResults()" style="font-size:11px">
+          </div>
+        </div>
+        <div style="font-size:8px;color:var(--txt2);margin-top:4px;line-height:1.5">
+          Pad: 2:1 cut / 3:1 fill per IBC Appendix J &nbsp;·&nbsp;
+          Pond: 3:1 inner per NRCS CPS 378 &amp; state regs &nbsp;·&nbsp;
+          Use 2:1 fill where retaining walls reduce collar
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--bdr);margin-top:10px;padding-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+                  </div>
+                <div id="ffe-inputs"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="psec">
+    <div class="psec-hdr closed" onclick="toggleSec(this)">Project Documents <span class="arr">&#9660;</span></div>
+    <div class="psec-body hide" style="padding:10px 10px 12px">
+
+      <!-- Document list -->
+      <div id="pdoc-list"></div>
+
+      <!-- Drop zone -->
+      <div class="dropzone" id="doc-drop" onclick="document.getElementById('doc-file-input').click"
+        style="margin-bottom:8px;text-align:center;border-radius:5px;padding:10px 8px">
+        <div style="font-size:20px;margin-bottom:3px">&#128196;</div>
+        <div style="font-size:10px;font-weight:700;color:var(--txt)">Drop project documents here</div>
+        <div style="font-size:8.5px;color:var(--txt2);margin-top:3px;line-height:1.5">
+          Alta surveys &middot; Phase I/II ESA &middot; wetland delineations<br>
+          permit matrices &middot; title reports &middot; interconnection studies
+        </div>
+        <input type="file" id="doc-file-input" multiple accept=".pdf,.txt,.csv,image/png,image/jpeg,image/webp"
+          style="display:none" onchange="docFilesSelected(this.files)">
+      </div>
+
+      <!-- Analyze button -->
+      <button class="btn primary" id="btn-doc-analyze" style="display:none;width:100%;font-size:9px;margin-bottom:6px"
+        onclick="analyzeProjectDocs()">&#10024;&nbsp; Analyze &amp; Suggest Corrections</button>
+
+      <!-- Status line -->
+      <div id="pdoc-status" style="display:none;font-size:8.5px;color:var(--txt2);text-align:center;padding:6px 0"></div>
+
+      <!-- Suggestion cards -->
+      <div id="pdoc-suggestions"></div>
+
+    </div>
+  </div>
+
+  <!-- Bottom footer: API key status + Help -->
+  <!-- Bottom footer: API key status + Help --></aside>
+
+<div class="carea" id="carea">
+  <div id="kpi-float" style="
+    position:absolute;top:68px;right:12px;z-index:10;
+    max-width:262px;pointer-events:none;user-select:none;
+    background:rgba(255,255,255,0.93);border:1px solid #DDD;
+    border-radius:4px;padding:6px 8px 5px;
+    font-family:var(--mono,'DM Mono',monospace);font-size:9px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.08)">
+  <div id="kpi-name" style="font-weight:700;font-size:10px;color:#111;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+  <div id="kpi-mw"   style="display:none;margin-bottom:3px"></div>
+  <div id="kpi-prog" style="display:none;color:#555;margin-bottom:2px"></div>
+  <div id="kpi-infra" style="display:none;color:#777;margin-bottom:2px"></div>
+  <div id="kpi-warn"  style="display:none;color:#DC2626;font-weight:600;margin-bottom:2px"></div>
+  <div id="kpi-cmpl"  style="display:none;color:#059669;margin-bottom:2px"></div>
+  <div id="kpi-haz"   style="display:none;margin-bottom:1px"></div>
+</div>
+
+  <div id="dim-edit-overlay" style="display:none;position:absolute;z-index:50;pointer-events:all">
+  <input id="dim-edit-input" type="text" style="font:700 13px/1 system-ui,sans-serif;
+    padding:4px 8px;border:2px solid #3B82F6;border-radius:4px;
+    background:#fff;color:#0F172A;width:90px;text-align:center;
+    box-shadow:0 2px 8px rgba(0,0,0,0.18);outline:none"
+    onkeydown="dimEditKey(event)" onblur="dimEditCancel()">
+</div>
+  <div id="img-drop-zone"
+    onclick="document.getElementById('img-up').click()"
+    style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;cursor:pointer;
+      background:#F8FAFC;user-select:none">
+    <div style="border:2px dashed #CBD5E1;border-radius:12px;padding:40px 56px;
+      text-align:center;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,0.07)">
+      <div style="font-size:36px;margin-bottom:12px;opacity:0.5">&#128247;</div>
+      <div style="font-size:14px;font-weight:700;color:#374151;margin-bottom:6px">Drop site image here</div>
+      <div style="font-size:11px;color:#9CA3AF;margin-bottom:14px">JPEG &middot; PNG &middot; WebP &mdash; aerial, survey, or plan</div>
+      <div style="font-size:10px;font-weight:600;color:#2563EB;text-decoration:underline">or click to browse</div>
+    </div>
+    <div style="margin-top:16px;font-size:9px;color:#9CA3AF;text-align:center;line-height:1.8">
+      No image? That&rsquo;s fine &mdash; draw a property line and use the canvas without one.<br>
+      <span style="text-decoration:underline;cursor:pointer;color:#6B7280"
+        onclick="event.stopPropagation();hideDropZone()">Skip for now</span>
+    </div>
+  </div>
+<canvas id="cv"></canvas>
+  <div id="img-toolbar" style="display:flex;position:absolute;top:26px;right:12px;z-index:10;
+    align-items:center;gap:5px;background:rgba(255,255,255,0.92);
+    border:1px solid #DDD;border-radius:4px;padding:4px 8px;font-size:9px">
+    <label for="img-up" id="lbl-upload" style="cursor:pointer;color:#555;text-decoration:underline">Replace</label>
+    <span style="color:#CCC">|</span>
+    <button id="btn-img-vis" style="border:none;background:none;font-size:9px;cursor:pointer;color:#555" onclick="toggleImgVis()">Hide</button>
+    <button id="btn-img-bw"  style="border:none;background:none;font-size:9px;cursor:pointer;color:#555" onclick="toggleImgBW()">B&W</button>
+    <input type="range" id="img-opacity" min="0" max="100" value="100" style="width:60px;accent-color:#333"
+      oninput="S.imgOpacity=this.value/100;const ol=document.getElementById('img-opacity-lbl');if(ol)ol.textContent=this.value+'%';draw()">
+    <span id="img-opacity-lbl" style="color:#999;min-width:25px">100%</span>
+  </div>
+  <input type="file" id="img-up" accept="image/jpeg,image/png,image/webp" onchange="loadImg(this)" style="display:none">
+  <div id="mode-banner"></div>
+  <div id="hud-l">0 ft, 0 ft</div>
+  <div id="hud-r">Scale: not set</div>
+  <div id="zbts">
+    <button class="zbtn" onclick="zoomDelta(1.2)">+</button>
+    <button class="zbtn" onclick="zoomDelta(1/1.2)">&#8722;</button>
+  </div>
+</div>
+
+<aside class="panel panel-r" style="display:flex;flex-direction:column">
+  <div class="rp-tabs">
+    <button class="rp-tab on" id="tab-layers" onclick="switchRTab('layers')">Layers</button>
+    <button class="rp-tab"    id="tab-results" onclick="switchRTab('results')">Results</button>
+  </div>
+  <div class="rp-pane on" id="pane-layers">
+    <div id="entrance-list" style="font-size:9px;padding:4px 8px;color:var(--txt2)"></div>
+  <div class="stat-row" style="border-color:rgba(63,185,80,.25)">
+      <div class="sdot dim" id="env-dot"></div>
+      <span class="stxt" id="env-txt">No envelope defined</span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+      <button class="btn" style="font-size:8.5px;color:var(--red);border-color:var(--red);padding:2px 8px"
+        onclick="purgeEmptyLayers()" title="Delete layers with no shapes drawn">Purge Empty</button>
+    </div>
+    <div id="layer-list"></div>
+    <div id="layer-edit-props" style="display:none;margin-top:8px;padding:8px;background:var(--bg2);border:1px solid var(--grn);border-radius:6px;font-size:11px"></div>
+  </div>
+  <div class="rp-pane" id="pane-results">
+    
+    <p class="hint" id="results-empty">Configure phases and run Auto-Place to see results.</p>
+    <div id="results-content"></div>
+  </div>
+</aside>
+</div>
+
+<!-- DIALOGS -->
+
+<div class="dlg-bg" id="dlg-dc-params">
+  <div class="dlg" style="max-width:700px;width:94%;max-height:80vh;overflow-y:auto;padding:0">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bdr)">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:700;font-size:14px">DC Building Parameters</div><button class="faq-btn" onclick="showFAQ('datacenter')" title="Help" style="font-size:10px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center">?</button></div>
+        <div style="font-size:9px;color:var(--txt2);margin-top:2px">Override baseline geometry and equipment defaults</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:4px">
+          <button id="dcprm-mt-btn" class="btn" style="font-size:9px;font-weight:700;padding:4px 10px"
+            onclick="S._dcParamTmpl='mt';renderDCParamsDlg()">Model T</button>
+          <button id="dcprm-ks-btn" class="btn" style="font-size:9px;font-weight:700;padding:4px 10px"
+            onclick="S._dcParamTmpl='ks';renderDCParamsDlg()">Kanso</button>
+        </div>
+        <button class="btn" onclick="(function(){const f=document.getElementById('dcprm-formulas');f.style.display=f.style.display==='none'?'block':'none';this.textContent=f.style.display==='none'?'Formulas':'Hide Formulas';}).call(this)" style="font-size:9px">Formulas</button><button class="btn danger" onclick="resetDCParams()" style="font-size:9px">Reset</button>
+        <button class="btn primary" onclick="saveDCParams()">Save</button>
+        <button class="btn" onclick="closeDlg('dlg-dc-params')">×</button>
+      </div>
+    </div>
+    <div id="dcprm-content"></div>
+  </div>
+</div>
+<div class="dlg-bg" id="dlg-calib">
+  <div class="dlg dlg-sm">
+    <div class="dtitle">Set Scale</div>
+    <div class="dsub" id="calib-sub">Two points set. Enter the real-world distance in feet.</div>
+    <div class="field"><label class="flabel">Distance (feet)</label>
+      <input type="number" id="calib-dist" placeholder="e.g. 300" min="0.01" step="0.01"
+        onkeydown="if(event.key==='Enter')confirmCalib"></div>
+    <div class="drow">
+      <button class="btn primary" onclick="confirmCalib()">Confirm</button>
+      <button class="btn" onclick="cancelCalib()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="dlg-bg" id="dlg-projects">
+  <div class="dlg" style="width:480px;max-width:96vw">
+    <div class="dtitle" style="margin-bottom:4px">Projects</div>
+    <div style="font-size:10px;color:var(--txt2);margin-bottom:14px;line-height:1.5">
+      Projects are saved to this browser. Use <b>Export</b> to share with a colleague — they import it on their machine.
+    </div>
+
+    <!-- Current project name -->
+    <div class="field" style="margin-bottom:12px">
+      <label class="flabel">Project Name</label>
+      <input type="text" id="proj-name-input" placeholder="e.g. TUL101 Okmulgee Phase 1"
+        style="font-size:13px;font-weight:600"
+        oninput="S.siteName=this.value;_syncProjectNameDisplay()">
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bdr)">
+      <button class="btn primary" onclick="_proj_save()">&#9997; Save</button>
+      <button class="btn primary" onclick="_proj_saveAs()" style="background:transparent;color:var(--acc);border-color:var(--acc)">Save As New</button>
+      <button class="btn" onclick="_proj_new()">&#8853; New Project</button>
+      <div style="flex:1"></div>
+      <button class="btn" onclick="_proj_export()" title="Download .fsp file to share">&#8595; Export .fsp</button>
+      <label class="btn" style="cursor:pointer" title="Load a .fsp file from a colleague">
+        &#8593; Import .fsp
+        <input type="file" accept=".fsp,.json" onchange="_proj_import(this)" style="display:none">
+      </label>
+    </div>
+
+    <!-- Saved projects list -->
+    <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt2);margin-bottom:6px">Saved Projects</div>
+    <div id="proj-list" style="max-height:260px;overflow-y:auto"></div>
+
+    <div class="drow" style="margin-top:14px">
+      <button class="btn" onclick="closeDlg('dlg-projects')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-bg" id="dlg-dc-detail">
+  <div class="dlg dlg-md" style="min-width:380px;max-width:500px">
+    <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:4px">
+      <div class="dtitle" id="dc-dlg-title" style="margin-bottom:0">Data Center</div>
+      <div id="dc-dlg-phase" style="font-size:9px;color:var(--txt2);font-weight:400;text-transform:none;letter-spacing:0"></div>
+    </div>
+    <div id="dc-dlg-stats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--bdr)"></div>
+    <div id="dc-dlg-params">
+      <div style="padding:10px 0">
+        <button class="btn" style="width:100%;font-size:10px" onclick="closeDlg('dlg-dc-detail');openDCParamsDialog(S._activeDCDetailTmpl==='Kanso'?'ks':'mt')">&#9881; Open Building &amp; Equipment Parameters</button>
+        <div style="font-size:9px;color:var(--txt2);margin-top:6px;text-align:center">Edit bay pitch, setbacks, cooling and generator defaults</div>
+      </div>
+    </div>
+    <div class="drow" style="margin-top:14px">
+      <button class="btn" onclick="closeDlg('dlg-dc-detail')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-bg" id="dlg-contour">
+  <div class="dlg dlg-sm">
+    <div class="dtitle">Contour Elevation</div>
+    <div class="dsub">Line drawn. Enter its elevation in feet (use a consistent datum — AMSL recommended).</div>
+    <div class="field">
+      <label class="flabel">Elevation (ft)</label>
+      <input type="number" id="contour-elev-dlg" placeholder="e.g. 520" step="1" style="font-size:16px;font-weight:700;padding:8px 10px"
+        onkeydown="if(event.key==='Enter')commitContourDlg;if(event.key==='Escape')cancelContourDlg">
+    </div>
+    <div class="drow">
+      <button class="btn primary" onclick="commitContourDlg()">&#10003; Commit</button>
+      <button class="btn" onclick="cancelContourDlg()">Discard Line</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-bg" id="dlg-corr">
+  <div class="dlg dlg-sm">
+    <div class="dtitle">Corridor / Easement Width</div>
+    <div class="dsub" id="corr-sub">Centerline set. Enter total width (centerline ± half-width on each side).</div>
+    <div class="field"><label class="flabel">Total width (feet)</label>
+      <input type="number" id="corr-width" placeholder="e.g. 300" min="1" step="10"
+        onkeydown="if(event.key==='Enter')confirmCorridor"></div>
+    <div class="drow">
+      <button class="btn primary" onclick="confirmCorridor()">Generate</button>
+      <button class="btn" onclick="cancelCorridor()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-bg" id="dlg-pt">
+  <div class="dlg dlg-sm">
+    <div class="dtitle">Point Buffer</div>
+    <div class="dsub">Point placed. Enter setback radius in feet.</div>
+    <div class="field"><label class="flabel">Radius (feet)</label>
+      <input type="number" id="pt-radius" placeholder="e.g. 200" min="1" step="10"
+        onkeydown="if(event.key==='Enter')confirmPtBuf"></div>
+    <div class="drow">
+      <button class="btn primary" onclick="confirmPtBuf()">Generate</button>
+      <button class="btn" onclick="cancelPtBuf()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg-bg" id="dlg-phase" style="align-items:flex-start;padding-top:40px">
+  <div class="dlg" style="max-width:960px;width:96%;max-height:85vh;display:flex;flex-direction:column;padding:0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bdr);flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="color" id="ep-color" style="width:22px;height:22px;border:none;background:none;padding:0;cursor:pointer">
+        <input type="text" id="ep-label" placeholder="Phase 1"
+          style="font-size:16px;font-weight:700;border:none;outline:none;background:transparent;color:var(--txt);width:160px">
+        <span style="font-size:11px;color:var(--txt2)" id="ep-phase-summary"></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn danger" id="ep-del-btn" onclick="deletePhase()">Delete Phase</button>
+        <button class="btn" onclick="cancelPhaseDialog()">Cancel</button>
+        <button class="btn primary" onclick="confirmPhase()">Apply</button>
+      </div>
+    </div>
+    <!-- Phase settings bar -->
+    <div style="display:flex;align-items:center;gap:16px;padding:10px 20px;background:var(--bg2);border-bottom:1px solid var(--bdr);flex-shrink:0;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">Gross MW</label>
+        <input type="number" id="ep-mw" min="1" step="50" style="width:70px;text-align:right"
+          oninput="updatePhasePreview()">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+        <label class="flabel" style="margin:0;white-space:nowrap">Target Date</label>
+        <input type="date" id="ep-target" style="font-size:10px;flex:1" title="Phase RFS target date">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+        <label class="flabel" style="margin:0;white-space:nowrap">Constr.</label>
+        <select id="ep-constr" style="font-size:10px;flex:1" title="Construction sequence for buildings in this phase">
+          <option value="auto">Auto (derived)</option>
+          <option value="concurrent">Concurrent</option>
+          <option value="staggered">Staggered</option>
+          <option value="sequential">Sequential</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">XPU</label>
+        <select id="ep-xpu" onchange="updateTmplOpts();updatePhasePreview()" style="font-size:10px"></select>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button id="ep-tmpl-mt" class="btn" style="font-size:9px;font-weight:700;padding:3px 8px"
+          onclick="document.getElementById('ep-tmpl').value='Model T';updatePhasePreview()">Model T</button>
+        <button id="ep-tmpl-ks" class="btn" style="font-size:9px;font-weight:700;padding:3px 8px"
+          onclick="document.getElementById('ep-tmpl').value='Kanso';updatePhasePreview()">Kanso</button>
+        <input type="hidden" id="ep-tmpl" value="Model T">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">PUE</label>
+        <input type="number" id="ep-pue" min="1.0" max="2.5" step="0.01" style="width:58px;text-align:right"
+          oninput="updatePhasePreview()">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">Oversub</label>
+        <input type="number" id="ep-osub" min="0.5" max="2.0" step="0.05" style="width:54px;text-align:right"
+          oninput="updatePhasePreview()">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">Max halls/DC</label>
+        <input type="number" id="ep-maxdh" min="1" max="4" step="1" placeholder="auto"
+          style="width:50px;text-align:right" oninput="updatePhasePreview()">
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <label class="flabel" style="margin:0">DC count</label>
+        <input type="number" id="ep-ndcs" min="1" max="20" step="1" placeholder="auto"
+          style="width:50px;text-align:right" oninput="updatePhasePreview()">
+      </div>
+    </div>
+    <!-- Phase preview strip -->
+    <div id="ep-preview" style="padding:5px 20px;font-size:10px;color:var(--txt2);background:var(--bg2);border-bottom:1px solid var(--bdr);flex-shrink:0"></div>
+    <!-- DC table -->
+    <div style="overflow:auto;flex:1">
+      <div id="ep-dc-table" style="min-width:700px"></div>
+    </div>
+    <!-- Footer strip -->
+    <div style="padding:8px 20px;background:var(--bg2);border-top:1px solid var(--bdr);flex-shrink:0;display:flex;justify-content:space-between;align-items:center">
+      <div id="ep-footer-summary" style="font-size:9px;color:var(--txt2)"></div>
+      <button class="btn" style="font-size:9px" onclick="openDCParams()">⚙ DC Parameters</button>
+    </div>
+  </div>
+</div>
+<div class="dlg-bg" id="dlg-ai"><div class="dlg-bg" id="dlg-ai">
+  <div class="dlg dlg-lg">
+    <div class="dtitle">AI Detected Constraints</div>
+    <div class="dsub" id="ai-sub"></div>
+    <div class="ai-scroll" id="ai-items"></div>
+    <div class="drow">
+      <button class="btn primary" onclick="confirmAI()">Create Layers</button>
+      <button class="btn" onclick="closeDlg('dlg-ai')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- FAQ Dialog (native <dialog> for reliable rendering) -->
+<dialog id="faq-dialog">
+  <div id="faq-dialog-header">
+    <span id="faq-dialog-title">Help</span>
+    <button id="faq-dialog-close" onclick="hideFAQ()">&#215;</button>
+  </div>
+  <div id="faq-dialog-inner">
+  
+  <div id="faq-phases" style="display:none"><h4>Phases & Power</h4><p>Each phase is a distinct construction package tied to your power ramp schedule. The tool calculates how many data center buildings are needed based on gross MW ÷ (MW per hall × halls per building). XPU type determines IT load per hall. PUE converts IT load to gross MW — confirm with the owner before using it for sizing. Template (Model T or Kanso) determines building geometry, footprint, and setback dimensions. Building count drives substation template selection. Per , Phase 1 placement carries the most schedule risk.</p></div>
+  <div id="faq-datacenter" style="display:none"><h4>Data Centers</h4>
+<p>Each placed data center building is auto-sized from its phase configuration — template, XPU, PUE, and oversubscription ratio determine the number of data halls and overall footprint.</p>
+<p><b>Building &amp; Equipment Parameters ⚙</b> — opens the parameter editor for Model T and Kanso templates. Edit bay pitch, setbacks, ring road, mechanical yard, and equipment defaults (cooling rows, generator sizing). Parameters that don't apply to the active template are greyed out but still visible for reference. Changes apply to all subsequent placements; click <b>Sync</b> on existing buildings to resize them in place.</p>
+<p><b>Sizing Formulas (in Parameters dialog)</b> — shows live derived dimensions: hall zone = N×pitch + 2, core block = N×pitch, site width = 2×(setback + ring road + mech yard) + building depth. All values reflect your current overrides.</p>
+<p><b>XPU IT Density</b> — override the IT MW per hall for any accelerator platform in the Parameters dialog. Affects hall count calculations for all phases using that XPU.</p>
+<p><b>Orientation</b> — Portrait: halls run N-S, equipment yards on long sides. Landscape: halls run E-W, equipment yards on short sides. Wind direction auto-selects when hazards are set.</p>
+<p><b>Conflict flags</b> — Phase 1 critical-path blocker · Constraint crossed (non-blocking) · SB security setback violation · ✓ clear. Click any building card to see constraint details.</p>
+<p><b>Sync button</b> — recalculates a building's footprint dimensions in place after editing phase parameters, without moving its position on the map.</p></div>
+  <div id="faq-dcs" style="display:none"><h4>Data Centers</h4><p>Auto-Place scans the buildable envelope and scores each candidate position by proximity to constraint layers. Phase 1 buildings first attempt a clean pass avoiding federal permit triggers (wetlands, floodplain, T&E habitat). If no clean position exists, the tool falls back and flags the conflict per MPG Appendix C. Wind direction sets chiller yard orientation per . Locked buildings survive auto-place. If a building cannot fit it is skipped and reported in the summary — reduce data hall count or enlarge the envelope.</p></div>
+  <div id="faq-subs" style="display:none"><h4>Substations</h4><p>9 substation templates: 3 voltage classes (138/230/345 kV) × 3 configurations (1, 2, or 3 data centers served). No single substation serves more than 3 data centers. Lock substation location before civil design begins. MV distance threshold is 2,000–3,000 ft — beyond this, cable sizing and thermal loading drive cost up significantly. HV topology drives pad footprint by 30–60% — confirm with the Electrical EOR before civil sizes the pad.</p></div>
+  <div id="faq-infra" style="display:none"><h4>Infrastructure</h4><p>Stormwater ponds must be sized for the full-build impervious area, not just Phase 1. Evaluate footprint reduction before committing pond area: retaining walls, hydrodynamic separators, underground detention. Fire water strategy is a lock-before-civil-design decision — campus loop vs per-data center produces fundamentally different civil layouts. When FM Global is insurer, DS 2-8N sets fire water flows 30–50% above NFPA 13. Laydown is temporary — 1.5–2 acres per phase, phasing plan only.</p></div>
+  <div id="faq-site" style="display:none"><h4>Site Conditions</h4><p>Wind direction: orient chiller exhaust perpendicular to prevailing wind. Avoid L-shaped or courtyard chiller yard configurations — these trap exhaust under low-wind conditions. Security setback: 120 ft standoff between outer fence and occupied structures is TVRA-driven. FM Global: when FM Global is insurer, flood standard shifts to 500-year DS 1-40; gas setbacks governed by DS 5-11; construction fire protection requires DS 7-43 review.</p></div>
+  <div id="faq-topo" style="display:none"><h4>Topography & Grading</h4><p>Spot elevations are interpolated using inverse-distance weighting to create the terrain model. Slope zones: 0–3% minimal grading; 3–8% moderate; 8–15% significant (flag for cost review); >15% avoid or major retaining walls. Per , earthwork >50,000 cy must be flagged to the Fluidstack project lead before master plan issue. FFE must be the greater of: drainage grade or governing flood elevation + freeboard. Cut/fill estimates are order-of-magnitude only — a licensed engineer must produce the grading study.</p></div>
+  <div id="faq-constraints" style="display:none"><h4>Supporting Documents</h4><p>Constraint layers are spatial hard and soft blocks that directly affect building placement. Auto-Place will not put a data center inside a wetland, gas pipeline blast radius, or transmission EMF setback. MV routes that cross constraint layers are flagged with design levers (e.g., overhead trestle to avoid a wetland crossing). Document upload extracts easement widths from PDFs using AI — accuracy depends on document quality. The default library provides researched industry-standard values; verify against your actual project documents before siting decisions.</p></div>
+  <div id="faq-hazards" style="display:none"><h4>Site Hazards &amp; ASCE 7-22</h4>
+<p>The Hazards panel loads design parameters directly from the USGS Design Maps API. These are binding engineering inputs — pass them to your structural EOR at the start of schematic design.</p>
+<p><b>SDC (Seismic Design Category)</b> A through F: SDC D+ requires special moment frames, seismic equipment anchorage, and structural peer review. At hyperscale, seismic rack anchorage and raised-floor loading are separate deliverables but use the same PGA/PGV values.</p>
+<p><b>Design Wind</b>: ASCE 7-22 basic wind speed. 150+ mph requires enhanced cladding and FM Global review. Texas Gulf Coast sites routinely exceed 160 mph.</p>
+<p><b>Hail</b>: FM Global Very Severe Hail (VSH) zones in TX, OK, CO, KS require Class 1 hail-rated IMP roofs — verify in RoofNav before spec. Non-compliant roofs can void FM coverage.</p>
+<p><b>Flood</b>: Set via FEMA layer or manual BFE. FFE must be BFE+2 ft (IBC) or BFE+3 ft (FM Global). Start CLOMR at site close — it runs 6–18 months.</p></div>
+  
+</dialog>
+
+<!-- Help Modal -->
+<div id="help-modal" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.45);
+  align-items:center;justify-content:center" onclick="if(event.target===this)hideHelp">
+  <div style="background:#fff;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.18);
+    width:540px;max-height:84vh;display:flex;flex-direction:column;position:relative">
+    <div style="display:flex;align-items:center;justify-content:space-between;
+      padding:18px 24px 12px;border-bottom:1px solid #EEE;flex-shrink:0">
+      <div style="font-size:14px;font-weight:700;color:#111">Help &amp; Controls</div>
+      <button onclick="hideHelp()" style="background:none;border:1.5px solid #CCC;border-radius:50%;
+        cursor:pointer;font-size:16px;color:#666;width:28px;height:28px;line-height:1;
+        display:flex;align-items:center;justify-content:center">&#215;</button>
+    </div>
+    <div style="overflow-y:auto;padding:16px 24px 24px;flex:1">
+
+    <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:6px">Workflow</div>
+    <ol style="font-size:10px;color:#555;padding-left:16px;line-height:2;margin-bottom:14px">
+      <li>Drop image on canvas &rarr; <b>Calibrate</b> &rarr; click 2 points &rarr; enter distance</li>
+      <li>Draw <b>Property Line</b> constraint, then auto-generate or draw() <b>Developable Area</b></li>
+      <li>Set up <b>Phases &amp; Power</b> targets</li>
+      <li>Pick constraint type from dropdown &rarr; draw immediately</li>
+      <li>Run <b>Auto-Place Data Centers</b></li>
+      <li>Run <b>Auto-Place Substations</b> &rarr; <b>Route MV</b></li>
+      <li>Add ponds and laydown, check Results</li>
+    </ol>
+
+    <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:6px">Drawing Constraints</div>
+    <div style="font-size:10px;color:#555;line-height:1.7;margin-bottom:14px">
+      Pick a type from the dropdown — drawing starts immediately. Each closed shape creates its own independent layer.<br>
+      <b>Polygon:</b> click vertices, double-click or Enter to close.<br>
+      <b>Corridor:</b> click centerline, Enter to finish, enter half-width (ft).<br>
+      <b>Point buffer:</b> click one point, enter radius (ft).<br>
+      <b>Esc</b> cancels any draw and returns to Select.
+    </div>
+
+    <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:6px">Selecting &amp; Editing</div>
+    <div style="font-size:10px;color:#555;line-height:1.7;margin-bottom:14px">
+      <b>Click</b> to select &nbsp;|&nbsp; <b>Drag</b> to move &nbsp;|&nbsp; <b>Arrow keys</b> nudge 1 ft &nbsp;|&nbsp; <b>Shift+Arrow</b> 10 ft<br>
+      <b>R</b> rotate &nbsp;|&nbsp; <b>L</b> lock/unlock &nbsp;|&nbsp; <b>O</b> constraint override &nbsp;|&nbsp; <b>Delete</b> remove<br>
+      <b>Right-click</b> building &rarr; jump to phase params &nbsp;|&nbsp; <b>Right-click</b> constraint &rarr; vertex edit mode
+    </div>
+
+    <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:6px">Keyboard Shortcuts</div>
+    <table style="width:100%;font-size:10px;border-collapse:collapse;margin-bottom:14px">
+      <tr><td style="padding:3px 6px;color:#888;width:140px">Esc</td><td style="padding:3px 6px">Cancel / return to Select</td></tr>
+      <tr style="background:#F8F8F8"><td style="padding:3px 6px;color:#888">Cmd/Ctrl+Z / Y</td><td style="padding:3px 6px">Undo / Redo</td></tr>
+      <tr><td style="padding:3px 6px;color:#888">S</td><td style="padding:3px 6px">Toggle edge snap</td></tr>
+      <tr style="background:#F8F8F8"><td style="padding:3px 6px;color:#888">Space+drag</td><td style="padding:3px 6px">Pan canvas</td></tr>
+      <tr><td style="padding:3px 6px;color:#888">Scroll</td><td style="padding:3px 6px">Zoom</td></tr>
+    </table>
+
+    <div style="font-size:11px;font-weight:700;color:#333;margin-bottom:6px">Reading Results</div>
+    <div style="font-size:10px;color:#555;line-height:1.7">
+      <b>Red conflict:</b> building inside a hard constraint — move it or clear the constraint.<br>
+      <b>Amber setback:</b> within 120 ft of project boundary ( TVRA).<br>
+      <b>MV tiers:</b> PRECAST &lt;800 ft &rarr; CIP &lt;3,000 ft &rarr; CIP+ &rarr; SAT — satellite sub required.<br>
+      <b>Cut/fill:</b> order-of-magnitude — commission a grading study before master plan issue.
+    </div>
+  </div>
+</div>
+
+<!-- Zoning Setback Per-Side Dialog -->
+<div id="dlg-zsetback" style="display:none;position:fixed;z-index:600;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#fff;border:1px solid #DCDCDC;border-radius:8px;box-shadow:0 8px 32px rgba(0,0,0,0.18);
+  padding:16px;width:320px;font-size:10px">
+  <div style="font-weight:700;font-size:11px;margin-bottom:12px;color:#111">
+    &#9645; Zoning Setback &mdash; Per-Side Offsets
+  </div>
+  <p style="font-size:8.5px;color:#6B7280;margin-bottom:10px">Enter the inward setback distance for each edge of the selected property line. The tool creates a new <b>Setback</b> constraint layer with the offset polygon.</p>
+  <div id="zsetback-edges" style="max-height:240px;overflow-y:auto"></div>
+  <div style="display:flex;gap:8px;margin-top:14px">
+    <button class="btn" style="flex:1;background:#1A1A2E;color:#fff;font-size:9px" onclick="applyZoningSetback()">&#10003; Create Setback Layer</button>
+    <button class="btn" style="flex:0 0 auto;font-size:9px" onclick="closeDlg('dlg-zsetback')">Cancel</button>
+  </div>
+</div>
+
+
+<!-- ══ REPORT OPTIONS DIALOG ═══════════════════════════════════════ -->
+<dialog id="dlg-report-opts" style="border:none;padding:0;border-radius:8px;max-width:94vw;max-height:90vh;width:580px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.35)">
+  <div style="background:#fff;display:flex;flex-direction:column;max-height:90vh;overflow:hidden">
+
+    <!-- Header -->
+    <div style="background:#1A1A2E;padding:16px 20px;display:flex;align-items:center;gap:10px">
+      <span style="font-size:14px;font-weight:700;color:#fff;flex:1">
+        &#128196; Export Report
+      </span>
+      <div style="display:flex;gap:6px">
+        <button onclick="rptSelAll(true)"  style="font-size:9px;padding:3px 10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:3px;color:#fff;cursor:pointer">Select all</button>
+        <button onclick="rptSelAll(false)" style="font-size:9px;padding:3px 10px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:3px;color:#fff;cursor:pointer">Clear</button>
+        <button onclick="rptSelPreset('quick')" style="font-size:9px;padding:3px 10px;background:#3B82F6;border:none;border-radius:3px;color:#fff;cursor:pointer">Quick (no canvas)</button>
+      </div>
+      <button onclick="document.getElementById('dlg-report-opts').close()" style="background:none;border:none;color:rgba(255,255,255,0.6);font-size:16px;cursor:pointer;padding:0 4px;line-height:1">&times;</button>
+    </div>
+
+    <!-- Section list -->
+    <div style="overflow-y:auto;padding:16px 20px;flex:1">
+      <p style="font-size:9px;color:#6B7280;margin-bottom:14px;line-height:1.5">
+        Choose the sections to include in this export. Sections marked <b>+ canvas</b> include plan snapshots and take longer to generate.
+      </p>
+      <div id="rpt-section-list" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <!-- populated by openReportOptions() -->
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="padding:12px 20px;border-top:1px solid #E5E7EB;display:flex;align-items:center;gap:10px;background:#F9FAFB">
+      <span id="rpt-sel-count" style="font-size:9px;color:#9CA3AF;flex:1"></span>
+      <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#374151;cursor:pointer;flex:1" title="Capturing the canvas can freeze the browser for 1-2s on large/retina displays">
+        <input type="checkbox" id="rpt-include-snap" style="accent-color:#3B82F6">
+        Include site plan image <span style="color:#9CA3AF">(may freeze)</span>
+      </label>
+      <button onclick="document.getElementById('dlg-report-opts').close()" style="font-size:10px;padding:6px 14px;background:#fff;border:1px solid #E5E7EB;border-radius:4px;cursor:pointer;color:#374151">Cancel</button>
+      <button onclick="rptGenerate()" style="font-size:10px;font-weight:600;padding:6px 18px;background:#1A1A2E;color:#fff;border:none;border-radius:4px;cursor:pointer">
+        &#9654;&nbsp; Generate Report
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
